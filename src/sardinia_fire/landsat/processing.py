@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from sardinia_fire.landsat.config import OPTICAL
+from sardinia_fire.landsat.config import AUXILIARY, OPTICAL
 
 
 def qa_masks(raw, quality):
@@ -63,3 +63,46 @@ def preprocess_optical(raw, scene, quality):
         scaling[name] = dict(source_band=source, factor=factor, offset=offset, units=units[name])
     return dict(values=scaled, valid=valid, masks=masks, units=units, scaling=scaling,
                 optical_valid=np.logical_and.reduce(list(valid.values())))
+
+
+def kelvin_to_celsius(values):
+    return np.asarray(values, dtype=float) - 273.15
+
+
+def preprocess(raw, scene, quality):
+    result = preprocess_optical(raw, scene, quality)
+    shape = result["optical_valid"].shape
+    missing = np.full(shape, np.nan)
+    thermal_names = ["lst_k"] if scene["product"] == "L2" else ["bt_b10_k", "bt_b11_k"]
+    if scene["product"] == "L2":
+        supported = scene.get("processing_level") == "L2SP"
+        for source, (factor, unit) in AUXILIARY.items():
+            array = np.asarray(raw.get(source, missing), dtype=float)
+            result["values"][source] = np.where(
+                supported & np.isfinite(array) & (array >= 0), array * factor, np.nan)
+            result["units"][source] = unit
+            result["scaling"][source] = dict(
+                source_band=source, factor=factor, offset=0, units=unit)
+        dn = np.asarray(raw.get("ST_B10", missing), dtype=float)
+        support = supported & np.isfinite(dn) & (dn > 0)
+        result["values"]["lst_k"] = np.where(support, dn * .00341802 + 149., np.nan)
+        values = result["values"]
+        valid = support & result["masks"]["clear"]
+        valid &= values["ST_QA"] <= quality["max_st_qa_k"]
+        valid &= values["ST_CDIST"] >= quality["min_cloud_distance_km"]
+        valid &= values["ST_EMIS"] >= quality["min_emissivity"]
+        valid &= values["ST_EMSD"] <= quality["max_emissivity_sd"]
+        result["valid"]["lst_k"] = valid
+        result["scaling"]["lst_k"] = dict(source_band="ST_B10", factor=.00341802,
+                                           offset=149., units="K")
+    else:
+        for band, name in [("B10", "bt_b10_k"), ("B11", "bt_b11_k")]:
+            value = np.asarray(raw.get(band, missing), dtype=float)
+            support = np.isfinite(value) & (value > 0)
+            result["values"][name] = np.where(support, value, np.nan)
+            result["valid"][name] = result["masks"]["clear"] & support
+            result["scaling"][name] = dict(source_band=band, factor=1., offset=0., units="K")
+    for name in thermal_names:
+        result["units"][name] = "K"
+    result["thermal_valid"] = np.logical_and.reduce([result["valid"][n] for n in thermal_names])
+    return result
