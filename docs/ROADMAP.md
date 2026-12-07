@@ -4,8 +4,9 @@ Plan elaborado el 2026-12-06 sobre `8b504b1`. Etapa 1 completada. Etapa 2
 implementada y validada localmente en Windows; CI Linux/Python 3.11, Conda y CUDA
 pendientes de ejecución en sus entornos. No se declara validación multiplataforma
 completa. Véanse [entorno](ENVIRONMENT.md), [configuración](CONFIGURATION.md) y
-[preparación Turing](TURING_SETUP.md). No se inició la etapa 3.
-Las rutas nuevas siguientes son propuestas, no capacidades existentes.
+[preparación Turing](TURING_SETUP.md). Etapa 3 implementada con validación
+sintética local; ver [STAGE3_REPORT.md](STAGE3_REPORT.md). No se inició la etapa 4.
+Las propuestas posteriores siguen pendientes; los módulos de etapa 3 ya existen.
 Consultar [AUDIT.md](AUDIT.md) para evidencia, riesgos y estado de pruebas.
 
 ## Arquitectura de evolución

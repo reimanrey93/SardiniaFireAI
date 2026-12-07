@@ -1,5 +1,35 @@
 # SardiniaFireAI
 
+## Stage 3: configurable historical pipeline
+
+The FIRMS/CFVA historical pipeline now supports arbitrary date ranges, causal
+snapshots, a validated master catalog, and CSV/Markdown/PNG audits. Validation is
+synthetic and local; the full 2019–2025 dataset has **not** been downloaded or
+scientifically validated. See [stage 3 report](docs/STAGE3_REPORT.md),
+[sources](docs/DATA_SOURCES.md), [schema](docs/DATASET_SCHEMA.md), and
+[future-information controls](docs/DATA_LEAKAGE.md).
+
+```powershell
+.\.venv\Scripts\python.exe -m sardinia_fire.historical_cli all --config configs/historical.yaml --year 2024 --month 7 --dry-run
+.\.venv\Scripts\python.exe -m sardinia_fire.historical_cli retrospective --config configs/historical.yaml --start 2019-01-01 --end 2025-12-31 --resume
+```
+
+After editable installation, `sardinia-history` is the equivalent console command.
+Commands: `acquire`, `consolidate-firms`, `consolidate-cfva`, `retrospective`,
+`incremental`, `match`, `features`, `catalog`, `audit`, and `all` in that order.
+Each accepts `--config`, `--start/--end` or `--year [--month]`, `--root`, `--dry-run`,
+and mutually exclusive `--resume`/`--overwrite`. Existing results are protected by
+default. Resume verifies configuration, source code, input files and output hashes.
+An interrupted acquisition reuses validated daily files; incomplete processing
+stages are recomputed atomically rather than resuming an in-memory computation.
+
+Configure paths in `configs/historical.yaml` relative to that file. Supply the
+Sardinia boundary and annual normalized CFVA GeoParquet inputs before processing.
+FIRMS acquisition requires `FIRMS_MAP_KEY`; dry-run does not access the network.
+The default configuration describes 2019–2025: **running `all` without dry-run
+requests that whole interval**. Use a small explicit period for initial integration.
+No training or satellite-image acquisition is part of these commands.
+
 **Multi-sensor wildfire event reconstruction, benchmarking, and machine learning in Sardinia, Italy.**
 
 SardiniaFireAI is a Python research pipeline that processes NASA FIRMS active-fire detections (VIIRS and MODIS), reconstructs wildfire events with ST-DBSCAN, evaluates candidate associations against official Sardinian CFVA wildfire perimeters, replays detections chronologically, and explores burned-area prioritization with machine learning.

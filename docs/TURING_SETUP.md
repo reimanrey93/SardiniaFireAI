@@ -128,3 +128,26 @@ Revisar que los manifiestos no contengan URLs de repositorios privados con token
 El registro versionado de etapa 2 usa nombres/versiones de distribuciones para
 evitar rutas locales o credenciales. No afirmar resultados de entrenamiento ni
 compatibilidad GPU a partir de una instalación exitosa.
+
+
+## Pipeline histórico de etapa 3
+
+Instalar los extras geospatial, remote-sensing, ml y visualization ya existentes.
+Copiar `configs/historical.yaml` y adaptar sus rutas al almacenamiento de Turing;
+se resuelven respecto al YAML, no al directorio de trabajo. Primero ejecutar:
+
+```bash
+python -m sardinia_fire.historical_cli all --config configs/historical.yaml --year 2024 --month 7 --dry-run
+```
+
+Aportar límite territorial y GeoParquet CFVA normalizados. Para adquisición FIRMS,
+inyectar `FIRMS_MAP_KEY` por entorno sin escribirla en YAML ni logs. El comando
+`all` ejecuta adquisición: delimitar siempre el período de prueba antes de usarlo.
+Las etapas pueden ejecutarse separadas con `--resume`; una firma distinta requiere
+otra ruta `--root` o un overwrite explícito. No ejecutar simultáneamente dos jobs
+sobre la misma salida. No requiere GPU y no entrena modelos.
+
+Usar sparse y medir RAM/tiempo antes de ampliar el período. La consolidación y el
+replay conservan datos en memoria; el benchmark sintético local no valida memoria
+multianual ni rendimiento en Turing. Consultar STAGE3_REPORT.md para límites y
+DATA_LEAKAGE.md para disponibilidad temporal de productos SP.

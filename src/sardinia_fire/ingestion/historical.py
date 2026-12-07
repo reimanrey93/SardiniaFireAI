@@ -7,15 +7,41 @@ from pathlib import Path
 
 import geopandas as gpd
 import pandas as pd
+import requests
 
 from sardinia_fire.ingestion.firms import (
     SOURCES,
     download_firms_area,
     get_data_availability,
+    get_map_key,
 )
 from sardinia_fire.ingestion.history import plan_download_windows
 from sardinia_fire.preprocessing.firms import normalize_firms
 from sardinia_fire.preprocessing.territory import classify_territorial_detections
+
+
+def normalize_archive(raw, source):
+    """Canonical numeric hashing across CSV partitions with different inferred dtypes."""
+    raw = raw.copy()
+    for field in ("latitude", "longitude", "frp", "bright_ti4", "bright_t31", "scan", "track"):
+        if field in raw:
+            raw[field] = pd.to_numeric(raw[field], errors="raise").astype(float)
+    return normalize_firms(raw, source)
+
+
+def check_quota(reserve=50):
+    """Fail closed before exhausting a shared key; resume after the quota resets."""
+    try:
+        response = requests.get(
+            "https://firms.modaps.eosdis.nasa.gov/mapserver/mapkey_status/",
+            params={"MAP_KEY": get_map_key()}, timeout=60)
+        response.raise_for_status()
+        state = response.json()
+        remaining = int(state["transaction_limit"]) - int(state["current_transactions"])
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        raise RuntimeError("Cannot verify FIRMS shared-key quota") from None
+    if remaining < reserve:
+        raise RuntimeError("FIRMS quota reserve reached; resume after quota reset")
 
 
 def download_plan(start, end, sources, availability):
@@ -51,9 +77,17 @@ def acquire(start, end, root, sources=SOURCES, availability=None, resume=False,
     if availability is None:
         if dry_run:
             raise ValueError("Offline dry-run requires an availability CSV")
-        availability = get_data_availability()
+        for attempt in range(retries + 1):
+            try:
+                availability = get_data_availability()
+                break
+            except RuntimeError:
+                if attempt == retries:
+                    raise
+                sleeper(max(request_interval_s, 2 ** attempt))
     plan = download_plan(start, end, sources, availability)
     root = Path(root)
+    live_api = downloader is None
     downloader = downloader or download_firms_area
     if dry_run:
         return plan
@@ -70,6 +104,8 @@ def acquire(start, end, root, sources=SOURCES, availability=None, resume=False,
         else:
             for attempt in range(retries + 1):
                 sleeper(max(request_interval_s, 2 ** attempt))
+                if live_api:
+                    check_quota()
                 try:
                     raw = downloader(source=row.source, date=row.date, days=1)
                     break
@@ -77,7 +113,7 @@ def acquire(start, end, root, sources=SOURCES, availability=None, resume=False,
                     if attempt == retries:
                         raise RuntimeError("FIRMS request exhausted retries") from None
             status = "downloaded"
-        normalized = normalize_firms(raw, row.source)
+        normalized = normalize_archive(raw, row.source)
         if not normalized.acq_datetime_utc.dt.strftime("%Y-%m-%d").eq(row.date).all():
             raise ValueError("Out-of-window FIRMS records")
         if status == "downloaded":
@@ -96,23 +132,25 @@ def acquire(start, end, root, sources=SOURCES, availability=None, resume=False,
 def consolidate(paths, boundary, start, end, coastal_buffer_m=500):
     """Preserve source rows and provenance; collapse exact detection fingerprints only."""
     frames = []
+    lo = pd.Timestamp(start, tz="UTC")
+    hi = pd.Timestamp(end, tz="UTC") + pd.Timedelta(days=1)
     for path in sorted(map(Path, paths)):
         source = next((s for s in SOURCES if path.name.startswith(s + "_")), None)
         if source is None:
             raise ValueError(f"Unknown source in filename: {path.name}")
         raw = pd.read_csv(path)
-        frame = normalize_firms(raw, source)
+        frame = normalize_archive(raw, source)
+        frame["detection_id"] = frame.detection_id.astype("string")
         frame["source_file"] = str(path.resolve())
         frame["source_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         frame["source_row"] = range(len(frame))
+        frame = frame.loc[frame.acq_datetime_utc.between(lo, hi, inclusive="left")].copy()
         frames.append(frame)
     if not frames:
         raise ValueError("No FIRMS input files")
     result = gpd.GeoDataFrame(pd.concat(frames, ignore_index=True), crs=4326)
-    lo, hi = pd.Timestamp(start, tz="UTC"), pd.Timestamp(end, tz="UTC") + pd.Timedelta(days=1)
-    result = result.loc[result.acq_datetime_utc.between(lo, hi, inclusive="left")].copy()
-    provenance = result.groupby("detection_id").apply(
-        lambda g: json.dumps(sorted(set(g.source_file))), include_groups=False)
+    provenance = result.groupby("detection_id").source_file.agg(
+        lambda g: json.dumps(sorted(set(g))))
     result["source_files_json"] = result.detection_id.map(provenance)
     result["duplicate_count"] = result.groupby("detection_id").detection_id.transform("size") - 1
     result = result.drop_duplicates("detection_id").copy()

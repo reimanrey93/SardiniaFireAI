@@ -66,7 +66,7 @@ def replay(detections, until, horizons=(0, 6, 12, 24, 48), roi_buffer_m=2000,
                 reusable = [e for e in old if e not in used]
                 event = reusable[0] if reusable else stable_id("op_", [*members, now.isoformat()])
                 if event not in registry:
-                    registry[event] = dict(created=now, retired=False)
+                    registry[event] = dict(created=now, retired=False, state=None)
                     transitions.append([now, event, "created", "[]"])
                     for horizon in sorted(set(horizons)):
                         heapq.heappush(schedule, (
@@ -98,6 +98,9 @@ def replay(detections, until, horizons=(0, 6, 12, 24, 48), roi_buffer_m=2000,
             state = "confirmed" if len(group) >= clustering.get("min_samples", 3) else "provisional"
             if (now - last).total_seconds() / 3600 > clustering.get("eps_time_h", 24):
                 state = "inactive"
+            if registry[event]["state"] != state:
+                transitions.append([now, event, "state_" + state, "[]"])
+                registry[event]["state"] = state
             snapshots.append([sid, event, registry[event]["created"], now, horizon, state,
                               bool(group.availability_proxy.any()), center.x, center.y,
                               now - pd.Timedelta(days=search_days), now, "EPSG:32632", roi])

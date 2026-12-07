@@ -41,11 +41,28 @@ def validate_catalog(tables):
             raise ValueError(f"Broken relationship: {child}.{key}")
     if set(tables["features"].snapshot_id) != set(tables["snapshots"].snapshot_id):
         raise ValueError("Missing snapshot features")
+    if set(tables["snapshot_detections"].snapshot_id) != set(tables["snapshots"].snapshot_id):
+        raise ValueError("Missing snapshot observations")
     if set(tables["event_detections"].detection_id) != set(tables["detections"].detection_id):
         raise ValueError("Missing event or noise membership")
     labels = tables["labels"]
     if labels.burned_area_ha.isna().any() or labels.burned_area_ha.le(0).any():
         raise ValueError("Invalid burned area label")
+    selected = tables["associations"].loc[tables["associations"].selected_for_label]
+    if not set(zip(labels.event_id, labels.fire_id, strict=True)) <= set(
+            zip(selected.event_id, selected.fire_id, strict=True)):
+        raise ValueError("Label lacks a selected candidate")
+    if tables["snapshot_detections"].empty:
+        return True
+    detections = tables["detections"]
+    times = pd.DataFrame({"detection_id": detections.detection_id,
+                          "acquired": pd.to_datetime(detections.acq_datetime_utc, utc=True)})
+    times["available"] = pd.to_datetime(
+        detections.get("available_at", times.acquired), utc=True).fillna(times.acquired)
+    members = tables["snapshot_detections"].merge(times, on="detection_id").merge(
+        tables["snapshots"][["snapshot_id", "cutoff_utc"]], on="snapshot_id")
+    if (members.available.gt(members.cutoff_utc) | members.acquired.gt(members.cutoff_utc)).any():
+        raise ValueError("Future detection in catalog snapshot")
     return True
 
 
@@ -73,6 +90,8 @@ def read_table(path):
 def run_stage(root, name, signature, producer, resume=False, overwrite=False):
     """Publish a whole stage directory; validate cached contents before reusing."""
     root = Path(root)
+    if Path(name).name != name or name in {"", ".", ".."}:
+        raise ValueError("Stage name must be a single directory name")
     destination = root / name
     manifest_path = destination / "manifest.json"
     if destination.exists() and not overwrite:

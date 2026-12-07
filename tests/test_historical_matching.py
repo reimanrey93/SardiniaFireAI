@@ -36,3 +36,10 @@ def test_unique_label_and_unmatched_unknown():
     _, labels, status = associate(clustered, ref)
     assert labels.empty
     assert status.association_status.tolist() == ["unmatched_unknown"]
+
+
+def test_many_events_to_one_reference():
+    clustered = reconstruct(points((0, 1, 2, 48, 49, 50), (0, 20, 40, 0, 20, 40)))
+    candidates, labels, _ = associate(clustered, reference())
+    assert candidates.relationship.tolist() == ["many_to_one", "many_to_one"]
+    assert labels.empty

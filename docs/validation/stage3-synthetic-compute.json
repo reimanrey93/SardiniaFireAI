@@ -1,0 +1,28 @@
+{
+  "synthetic": true,
+  "seed": 42,
+  "equal_partitions": true,
+  "temporal_spans": 12,
+  "largest_span": 50,
+  "memory_scope": "tracemalloc, not full process RSS",
+  "results": [
+    {
+      "implementation": "sparse_global",
+      "detections": 600,
+      "elapsed_seconds": 0.43705700000282377,
+      "python_traced_peak_bytes": 2896246
+    },
+    {
+      "implementation": "sparse_safe_temporal_batches",
+      "detections": 600,
+      "elapsed_seconds": 0.2681118999607861,
+      "python_traced_peak_bytes": 466906
+    },
+    {
+      "implementation": "dense_safe_temporal_batches",
+      "detections": 600,
+      "elapsed_seconds": 0.14849049999611452,
+      "python_traced_peak_bytes": 408180
+    }
+  ]
+}

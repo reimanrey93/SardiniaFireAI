@@ -4,6 +4,7 @@ from pandas.testing import assert_frame_equal
 from test_historical_clustering import points
 
 from sardinia_fire.clustering.causal import replay
+from sardinia_fire.features.historical import snapshot_features
 
 
 def test_future_observations_do_not_change_past_snapshots():
@@ -18,6 +19,10 @@ def test_future_observations_do_not_change_past_snapshots():
         after[1].snapshot_id.isin(ids)].reset_index(drop=True))
     assert before[0].horizon_h.tolist() == [0, 0, 6, 12]
     assert before[0].availability_proxy.all()
+    original_features = snapshot_features(before[0], before[1], data.iloc[:3])
+    extended_features = snapshot_features(after[0], after[1], data)
+    assert_frame_equal(original_features, extended_features.loc[
+        extended_features.snapshot_id.isin(ids)].reset_index(drop=True))
 
 
 def test_late_availability_and_retrospective_ids_ignored():

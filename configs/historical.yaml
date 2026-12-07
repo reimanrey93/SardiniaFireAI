@@ -1,0 +1,28 @@
+# Paths are relative to this configuration file; dates are inclusive UTC days.
+start: '2019-01-01'
+end: '2025-12-31'
+paths:
+  firms_raw: ../data/raw/firms_history
+  cfva_raw: ../data/raw/cfva
+  boundary: ../data/raw/boundaries/sardinia.parquet
+  output: ../outputs/history
+sources: [VIIRS_SNPP_SP, VIIRS_NOAA20_SP, VIIRS_NOAA21_SP, MODIS_SP]
+download:
+  retries: 3
+  request_interval_s: 2
+coastal_buffer_m: 500
+clustering:
+  implementation: sparse
+  eps_space_m: 1500
+  eps_time_h: 24
+  min_samples: 3
+replay:
+  horizons: [0, 6, 12, 24, 48]
+  roi_buffer_m: 2000
+  search_days: 30
+matching:
+  spatial_tolerance_m: 1000
+  temporal_tolerance_days: 3
+  min_matching_detections: 1
+  require_intersection: false
+  high_quality_fraction: 0.5

@@ -34,6 +34,8 @@ def consolidate_cfva(paths, start, end, metric_crs="EPSG:32632"):
     result["missing_source_id"] = result.source_fire_id.isna()
     result["geometry_original_wkb"] = result.geometry.to_wkb(hex=True)
     result["geometry_invalid_original"] = ~result.geometry.is_valid
+    if "geometry_repaired" in result:
+        result["geometry_invalid_original"] |= result.geometry_repaired.fillna(False)
     invalid = result.geometry.notna() & ~result.geometry.is_valid
     result.loc[invalid, "geometry"] = result.loc[invalid].geometry.make_valid().apply(polygon_only)
     result["spatial_reference_valid"] = (
@@ -79,4 +81,5 @@ def consolidate_cfva(paths, start, end, metric_crs="EPSG:32632"):
         lambda s: hashlib.sha256(s.encode()).hexdigest())
     result["fire_id"] = keys + ":" + keys.groupby(keys).cumcount().astype(str)
     result["source"] = "CFVA_Sardegna"
-    return result.reset_index(drop=True)
+    return result.loc[result.within_requested_dates | ~result.temporal_reference_valid
+                      ].reset_index(drop=True)
