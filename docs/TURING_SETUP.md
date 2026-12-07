@@ -110,7 +110,7 @@ históricos; consultar [CONFIGURATION.md](CONFIGURATION.md). La migración es et
 Las pruebas no necesitan `FIRMS_MAP_KEY` ni autenticación GEE. Para solicitudes
 reales, inyectar credenciales mediante el entorno del trabajo o un gestor de
 secretos; `.env.example` solo documenta nombres. Nunca guardar claves en este YAML,
-en scripts batch o en logs. GEE se integrará en una etapa posterior.
+en scripts batch o en logs. GEE se integra en etapa 4; ver la seccion Landsat.
 
 ## Registro reproducible
 
@@ -151,3 +151,22 @@ Usar sparse y medir RAM/tiempo antes de ampliar el período. La consolidación y
 replay conservan datos en memoria; el benchmark sintético local no valida memoria
 multianual ni rendimiento en Turing. Consultar STAGE3_REPORT.md para límites y
 DATA_LEAKAGE.md para disponibilidad temporal de productos SP.
+
+## Landsat (etapa 4)
+
+Instalar en el entorno del proyecto, sin modificar el Python global:
+
+```bash
+python -m pip install -e '.[landsat,geospatial,remote-sensing,ml,visualization,dev]'
+export GEE_PROJECT='ID_DEL_PROYECTO_HABILITADO'
+sardinia-landsat all --config configs/landsat/research_pre.yaml --dry-run
+sardinia-landsat all --config configs/landsat/research_pre.yaml --resume
+```
+
+Antes de la segunda ejecucion, configurar catalogo real y credenciales GEE segun
+[LANDSAT.md](LANDSAT.md). No autenticar interactivamente dentro del job. Usar rutas
+YAML del servidor para catalogo, cache y output. Empezar con un evento/64 pixeles,
+un worker y limites del YAML de investigacion. Ese YAML usa proxy temporal y no
+acredita evaluacion operacional. GPU no necesaria. Linux/Turing no ejecutados
+localmente; tampoco GCS. Para batch instalar `google-cloud-storage` y configurar
+bucket, permisos y cuota. Reanudar cuando la tarea remota termine.

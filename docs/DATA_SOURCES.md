@@ -61,3 +61,18 @@ target explícito; no se sustituyen automáticamente por áreas geométricas.
 Las etiquetas conservadoras excluyen referencias con revisión de área, geometría
 reparada, IDs problemáticos o superposición. Esto puede excluir incendios reales:
 es una decisión de calidad pendiente de revisión científica, no una verdad negativa.
+
+## Landsat Collection 2 (etapa 4)
+
+Proveedor GEE: `LANDSAT/LC08/C02/T1_L2`, `LANDSAT/LC09/C02/T1_L2` y sus
+colecciones `T1_TOA`. Fuentes oficiales consultadas el 2026-12-07:
+
+- [LC08 L2: bandas, factores, QA y restricciones L2SR/L2SP](https://developers.google.com/earth-engine/datasets/catalog/LANDSAT_LC08_C02_T1_L2).
+- [LC08 TOA: reflectancia y temperatura de brillo calibradas](https://developers.google.com/earth-engine/datasets/catalog/LANDSAT_LC08_C02_T1_TOA).
+- [Remuestreo GEE: vecino mas cercano predeterminado y bilinear](https://developers.google.com/earth-engine/guides/resample).
+
+SR: 0.0000275 y offset -0.2; ST_B10: 0.00341802 y offset 149 K.
+TOA B10/B11 ya esta en K. QA_RADSAT no acredita saturacion termica.
+Fecha de generacion no equivale a disponibilidad historica. Se guarda como
+procedencia, sin usarla como publicacion verificada. Consulta de catalogo web
+no equivale a validacion del proveedor remoto. Ver [LANDSAT.md](LANDSAT.md).

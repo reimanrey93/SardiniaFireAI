@@ -40,3 +40,21 @@ identificada, no sobrescribir la historia silenciosamente. `--resume` rechaza
 cambios de configuración, código o contenidos de entrada/salida. El replay se
 recalcula al extender el período y no usa todavía un estado serializado online.
 Las pruebas no sustituyen una validación científica con datos históricos reales.
+
+## Landsat: control temporal de etapa 4
+
+`verified` es el criterio predeterminado: adquisicion y disponibilidad demostrada
+hasta el corte. `acquisition_proxy` exige adquisicion hasta el corte y marca la
+aproximacion; solo permite investigacion retrospectiva causal, no evaluacion
+operacional. Se selecciona explicitamente por YAML o `--availability-policy`.
+Una disponibilidad verificada posterior al corte se rechaza aun usando proxy.
+`mode: retrospective` es otro modo: permite imagenes posteriores y guarda sus
+salidas aparte. No es un predictor temprano.
+
+La seleccion se vuelve a comprobar al descargar/preprocesar. Centros y anillos
+usan solo miembros FIRMS del snapshot. CFVA/tamano final solo se unen en auditoria.
+Comparaciones y composites exigen grilla/sensor/producto compatibles y tiempos
+causales. Las pruebas agregan una escena futura y verifican igualdad de features
+Parquet y hashes de GeoTIFF historicos; tambien prueban censura por disponibilidad.
+Versiones actuales de productos historicos pueden incorporar reprocesamiento:
+el proxy de adquisicion no demuestra que esos mismos pixeles existieran al corte.

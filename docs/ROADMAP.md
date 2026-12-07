@@ -5,7 +5,8 @@ implementada y validada localmente en Windows; CI Linux/Python 3.11, Conda y CUD
 pendientes de ejecución en sus entornos. No se declara validación multiplataforma
 completa. Véanse [entorno](ENVIRONMENT.md), [configuración](CONFIGURATION.md) y
 [preparación Turing](TURING_SETUP.md). Etapa 3 implementada con validación
-sintética local; ver [STAGE3_REPORT.md](STAGE3_REPORT.md). No se inició la etapa 4.
+sintética local; ver [STAGE3_REPORT.md](STAGE3_REPORT.md). Etapa 4 implementada y verificada localmente; validacion real GEE pendiente.
+Ver [STAGE4_REPORT.md](STAGE4_REPORT.md). Etapa 5 no iniciada.
 Las propuestas posteriores siguen pendientes; los módulos de etapa 3 ya existen.
 Consultar [AUDIT.md](AUDIT.md) para evidencia, riesgos y estado de pruebas.
 

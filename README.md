@@ -1,5 +1,23 @@
 # SardiniaFireAI
 
+## Stage 4: Landsat optical and thermal processing
+
+Causal per-modality selection, GEE adapter, aligned patches, SR/LST/TOA brightness
+temperatures, QA, spectral indices, thermal/SWIR descriptions, availability audits,
+GeoTIFF/Parquet exports and resumable CLI are implemented. Remote GEE validation
+is pending; local tests use simulated observations. No training or stage 5 started.
+See [Landsat usage and bounded real smoke test](docs/LANDSAT.md) and
+[stage 4 report](docs/STAGE4_REPORT.md).
+
+```powershell
+.\.venv\Scripts\python.exe -m sardinia_fire.landsat.cli all --config configs/landsat/early.yaml --dry-run
+.\.venv\Scripts\python.exe -m sardinia_fire.landsat.cli all --config configs/landsat/research_pre.yaml --availability-policy acquisition_proxy --dry-run
+```
+
+Verified availability is the default. Acquisition proxy is an explicit causal
+retrospective research option, not operational validation. Post-event analysis
+uses the separate `retrospective` mode.
+
 ## Stage 3: configurable historical pipeline
 
 The FIRMS/CFVA historical pipeline now supports arbitrary date ranges, causal
@@ -40,7 +58,7 @@ The **2026-12-06 repository audit** and staged 2.0 plan are available in
 [docs/AUDIT.md](docs/AUDIT.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 Stage 2 adds an isolated development environment and validated central configuration.
 See [environment diagnosis](docs/ENVIRONMENT.md) and
-[configuration and credentials](docs/CONFIGURATION.md). Multimodal integration remains planned.
+[configuration and credentials](docs/CONFIGURATION.md). Landsat processing is implemented; multimodal model integration remains planned.
 The original audit's 23 collection errors are resolved in the isolated Windows environment.
 CPU CI is configured for Windows/Linux; its remote execution is pending (no push).
 See [Turing setup](docs/TURING_SETUP.md) for Conda, storage and server-specific CUDA checks.

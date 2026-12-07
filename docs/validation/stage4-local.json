@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-07",
+  "platform": "Windows",
+  "python": "3.12",
+  "baseline_landsat": {
+    "passed": 27,
+    "failed": 0
+  },
+  "landsat": {
+    "passed": 42,
+    "failed": 0,
+    "skipped": 0,
+    "deselected": 204
+  },
+  "full_suite": {
+    "passed": 243,
+    "failed": 0,
+    "skipped": 3,
+    "warnings": 281,
+    "seconds": 27.83
+  },
+  "ruff": "passed",
+  "pip_check": "No broken requirements found",
+  "diff_check": "passed",
+  "real_gee_validated": false,
+  "real_gee_blockers": [
+    "No configured GEE project",
+    "No real stage-3 snapshot catalog in checkout"
+  ],
+  "credentials_file_present": true,
+  "versions": {
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "rasterio": "1.5.2",
+    "earthengine-api": "1.7.55",
+    "pytest": "9.2.0",
+    "ruff": "0.17.6"
+  },
+  "commits": [
+    "0dc3dcc",
+    "211ecd7"
+  ]
+}

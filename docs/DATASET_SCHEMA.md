@@ -53,3 +53,27 @@ No contiene implementaciones Landsat, Sentinel-2, ERA5-Land, DEM ni AlphaEarth.
 Integridad: claves únicas/no nulas, FKs, cobertura de membresías y características,
 etiqueta respaldada por candidata seleccionada, superficie positiva y ausencia de
 miembros futuros. `quality` y los reportes exponen faltantes sin convertirlos a cero.
+
+## Productos Landsat de etapa 4
+
+Directorio `<output>/<mode>/<hash-config>/<stage>`; tablas separadas del catalogo
+maestro de etapa 3. `manifest.json` contiene firma y hashes de archivos de cada etapa.
+
+| Tabla/archivo | Contenido |
+| --- | --- |
+| inventory/scenes.parquet | escena, coleccion, sensor, producto, adquisicion, disponibilidad/verificacion/procedencia, nivel, WRS, nubes, cobertura por modalidad, snapshot, ventana, corte, grilla JSON |
+| inventory/coverage.parquet | consultas por snapshot/ventana/sensor/producto, incluso sin candidatos |
+| select/selection.parquet | candidatos aceptados y rechazados, elegibilidad y seleccion por modalidad, motivo, edad y proxy |
+| download/downloads.parquet | escena + grilla + ruta de cache local |
+| preprocess/assets.parquet | asset_id, snapshot/evento, escena, ventana, sensor/producto, tiempos, grid_id y ruta relativa |
+| preprocess/<asset>/metadata.json | procedencia, escalas, unidades, version, cobertura recalculada y grilla |
+| preprocess/<asset>/*.tif | optical, lst o bt, quality y evidence; float32, NaN nodata, CRS/transform y nombres de banda |
+| features/features.parquet | estadisticas, indices, anomalias, flags simulated y availability_proxy |
+| features/temporal.parquet | identificadores y estadisticas de diferencias/composites |
+| audit/* | disponibilidad por evento, horizonte, sensor, ventana, mes, tamano final y calidad de asociacion |
+| visualize/* | PNG con fechas/CRS/QA y sequence.csv |
+
+Las rutas de cache son locales; los assets procesados usan rutas relativas.
+La evidencia sin filtrar no entra en predictores. `availability_proxy` y
+`thermal_saturation_observable=False` deben preservarse aguas abajo.
+Los conteos del inventario son asociaciones y pueden repetir escenas entre ventanas.
