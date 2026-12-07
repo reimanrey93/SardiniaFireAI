@@ -5,6 +5,32 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+
+# Runtime storage and isolated environments
+.venv-*/
+data/
+cache/
+.cache/
+checkpoints/
+logs/
+*.pt
+*.pth
+*.ckpt
+*.log
+*.tmp
+*.temp
+
+# Provider credentials (keep keys outside the repository)
+credentials/
+secrets/
+.config/earthengine/
+.config/gcloud/
+*service-account*.json
+*service_account*.json
+application_default_credentials.json
+credentials.json
+*.pem
+*.key
 .coverage
 htmlcov/
 build/

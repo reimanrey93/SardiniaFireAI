@@ -1,0 +1,33 @@
+# Central settings v1. Legacy experiment YAMLs remain unchanged.
+schema_version: 1
+project_root: ..  # Relative to this file, not the caller's working directory.
+storage:
+  data_root: data
+  output_root: outputs
+  cache_root: cache
+  checkpoint_root: checkpoints  # Relative to output_root.
+  log_root: logs                # Relative to output_root.
+region:
+  name: Sardinia
+  country: Italy
+  crs_geographic: EPSG:4326
+  crs_projected: EPSG:32632
+  bbox: [7.8, 38.7, 10.1, 41.5]
+period:
+  start: '2024-07-01'
+  end: '2024-07-31'
+sensors:
+  - VIIRS_SNPP_SP
+  - VIIRS_NOAA20_SP
+  - VIIRS_NOAA21_SP
+  - MODIS_SP
+processing:
+  eps_space_m: 1500
+  eps_time_h: 24
+  min_samples: 3
+  coastal_buffer_m: 500
+  observation_group_minutes: 30
+  implementation: sparse
+runtime:
+  seed: 42
+  device: cpu

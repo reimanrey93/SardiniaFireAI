@@ -27,6 +27,9 @@ dev = [
     "ruff>=0.6,<1"
 ]
 
+[project.scripts]
+sardinia-config = "sardinia_fire.utils.check_config:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

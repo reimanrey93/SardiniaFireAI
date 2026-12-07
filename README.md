@@ -8,9 +8,10 @@ The work is motivated in part by the evaluation questions of the Satellites on F
 
 The **2026-12-06 repository audit** and staged 2.0 plan are available in
 [docs/AUDIT.md](docs/AUDIT.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
-Only the audit stage is complete; multimodal integration remains planned.
-The current audit could not reproduce the historical passing test run: pytest
-stopped during collection with 23 environment/import errors, and Ruff was unavailable.
+Stage 2 adds an isolated development environment and validated central configuration.
+See [environment diagnosis](docs/ENVIRONMENT.md) and
+[configuration and credentials](docs/CONFIGURATION.md). Multimodal integration remains planned.
+The original audit's 23 collection errors are resolved in the isolated Windows environment.
 
 ## Scope and current implementation
 
@@ -61,10 +62,8 @@ Development environment: Python **3.11** (minimum declared requirement `>=3.11`)
 ```powershell
 git clone https://github.com/reimanrey93/SardiniaFireAI.git
 cd SardiniaFireAI
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
-python -m pip install scipy torch
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -c constraints/cpu-python312.txt -e ".[geospatial,remote-sensing,ml,dl,dev,visualization]"
 ```
 
 **Linux/macOS**
@@ -72,13 +71,13 @@ python -m pip install scipy torch
 ```bash
 git clone https://github.com/reimanrey93/SardiniaFireAI.git
 cd SardiniaFireAI
-python3.11 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e ".[dev]"
-python -m pip install scipy torch
+python -m pip install -c constraints/cpu-python312.txt torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -c constraints/cpu-python312.txt -e ".[geospatial,remote-sensing,ml,dl,dev,visualization]"
 ```
 
-**Dependency note:** `pyproject.toml` declares SciPy in the core dependencies and PyTorch in the `dev` extra. The ingestion modules also import `requests`, which is not yet declared directly. The audit environment does not satisfy the project requirements; see [the audit](docs/AUDIT.md) before treating these commands as a verified clean installation. The historical DL experiments reported `torch 2.14.1+cpu`; that environment was not reproduced in this audit. Remote branch state was not checked.
+**Dependency groups:** core installs NumPy, pandas, PyArrow and PyYAML. Extras separate geospatial, remote sensing (`requests`), ML, DL, development and visualization dependencies. Install the extras above for the complete existing test suite. Python 3.12 constraints record the Windows environment; Linux validation is pending CI. For CUDA, select a suitable PyTorch build before installing the project; do not use the CPU constraints. No remote datasets or credentials are required by unit tests.
 
 ## Configuration and data acquisition
 
@@ -258,7 +257,7 @@ python -m pytest -q
 python -m pytest -v
 ```
 
-Historical reported **local** validation: **139 tests passed** (23 test modules). This is not the current audit result. On 2026-12-06, `py -3.12 -m pytest -q -ra` stopped with **23 collection errors**: missing dependencies/package installation and a pandas DLL blocked by Windows Application Control. Ruff was not installed. All 98 Python files passed static syntax parsing, which does not establish runtime correctness. See [the audit](docs/AUDIT.md) for details and data-dependent tests.
+Stage-2 local Windows validation: **182 passed, 3 skipped, 0 failed** (185 cases), including 46 new configuration/credential tests. The unchanged original suite contributes 136 passing tests and three existing skips requiring local CFVA/July data. Ruff passes and `pip check` reports no broken requirements. There are 51 existing pandas/NumPy deprecation warnings. The earlier report of 139 passing tests is historical, not the current result. See [environment details and versions](docs/ENVIRONMENT.md); Linux, CUDA and real-data regression are not yet verified in this environment.
 
 Useful final checks before committing:
 

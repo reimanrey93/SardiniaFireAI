@@ -1,10 +1,11 @@
 ﻿"""NASA FIRMS data availability and ingestion utilities."""
 
 import io
-import os
 
 import pandas as pd
 import requests
+
+from sardinia_fire.utils.credentials import require_env_secret
 
 FIRMS_BASE_URL = "https://firms.modaps.eosdis.nasa.gov/api"
 
@@ -17,12 +18,7 @@ SOURCES = (
 
 
 def get_map_key() -> str:
-    key = os.getenv("FIRMS_MAP_KEY", "").strip()
-
-    if not key:
-        raise RuntimeError("FIRMS_MAP_KEY is not configured")
-
-    return key
+    return require_env_secret("FIRMS_MAP_KEY")
 
 
 def get_data_availability() -> pd.DataFrame:
