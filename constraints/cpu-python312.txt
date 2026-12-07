@@ -1,0 +1,2 @@
+-c python312.txt
+torch==2.15.0
