@@ -6,6 +6,12 @@ SardiniaFireAI is a Python research pipeline that processes NASA FIRMS active-fi
 
 The work is motivated in part by the evaluation questions of the Satellites on Fire technical challenge. **This is retrospective research software, not a validated real-time warning system.**
 
+The **2026-12-06 repository audit** and staged 2.0 plan are available in
+[docs/AUDIT.md](docs/AUDIT.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+Only the audit stage is complete; multimodal integration remains planned.
+The current audit could not reproduce the historical passing test run: pytest
+stopped during collection with 23 environment/import errors, and Ruff was unavailable.
+
 ## Scope and current implementation
 
 | Component | Status |
@@ -72,7 +78,7 @@ python -m pip install -e ".[dev]"
 python -m pip install scipy torch
 ```
 
-**Dependency note:** at the time of this README update, `pyproject.toml` does not explicitly declare SciPy or PyTorch, both of which are required by parts of the pipeline. The local DL experiments ran with `torch 2.14.1+cpu`. Check https://pytorch.org/get-started/locally/ for platform-specific installation options. These installation commands describe the **updated local working tree**; some experimental files are not yet committed to the remote `main` branch.
+**Dependency note:** `pyproject.toml` declares SciPy in the core dependencies and PyTorch in the `dev` extra. The ingestion modules also import `requests`, which is not yet declared directly. The audit environment does not satisfy the project requirements; see [the audit](docs/AUDIT.md) before treating these commands as a verified clean installation. The historical DL experiments reported `torch 2.14.1+cpu`; that environment was not reproduced in this audit. Remote branch state was not checked.
 
 ## Configuration and data acquisition
 
@@ -252,7 +258,7 @@ python -m pytest -q
 python -m pytest -v
 ```
 
-Last reported **local** validation: **139 tests passed** (23 test modules). This count refers to the local working tree with new alert/ML/CNN modules, **not necessarily the remote GitHub `main` branch**. These tests establish software behavior, not complete scientific validation.
+Historical reported **local** validation: **139 tests passed** (23 test modules). This is not the current audit result. On 2026-12-06, `py -3.12 -m pytest -q -ra` stopped with **23 collection errors**: missing dependencies/package installation and a pandas DLL blocked by Windows Application Control. Ruff was not installed. All 98 Python files passed static syntax parsing, which does not establish runtime correctness. See [the audit](docs/AUDIT.md) for details and data-dependent tests.
 
 Useful final checks before committing:
 
