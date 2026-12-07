@@ -8,11 +8,17 @@ from sardinia_fire.landsat.processing import preprocess_optical, qa_masks
 
 
 def raw_l2(shape=(4, 4)):
-    raw = {b: np.full(shape, 10000., dtype=float) for b in L2_BANDS}
-    raw.update(QA_PIXEL=np.zeros(shape), QA_RADSAT=np.zeros(shape),
-               SR_QA_AEROSOL=np.full(shape, 2.), ST_B10=np.full(shape, 45000.),
-               ST_QA=np.full(shape, 100.), ST_CDIST=np.full(shape, 500.),
-               ST_EMIS=np.full(shape, 9700.), ST_EMSD=np.full(shape, 100.))
+    raw = {b: np.full(shape, 10000.0, dtype=float) for b in L2_BANDS}
+    raw.update(
+        QA_PIXEL=np.zeros(shape),
+        QA_RADSAT=np.zeros(shape),
+        SR_QA_AEROSOL=np.full(shape, 2.0),
+        ST_B10=np.full(shape, 45000.0),
+        ST_QA=np.full(shape, 100.0),
+        ST_CDIST=np.full(shape, 500.0),
+        ST_EMIS=np.full(shape, 9700.0),
+        ST_EMSD=np.full(shape, 100.0),
+    )
     return raw
 
 
@@ -30,7 +36,7 @@ def test_scale_saturation_and_extremes_are_preserved():
     raw["SR_B7"][0, 0] = 65000
     raw["QA_RADSAT"][0, 0] = 1 << 6
     output = preprocess_optical(raw, dict(product="L2"), DEFAULTS["quality"])
-    assert output["values"]["blue"][1, 1] == pytest.approx(.075)
+    assert output["values"]["blue"][1, 1] == pytest.approx(0.075)
     assert output["values"]["swir2"][0, 0] > 1
     assert not output["valid"]["swir2"][0, 0]
     assert output["valid"]["blue"][0, 0]
@@ -45,6 +51,6 @@ def test_water_policy_and_toa_not_scaled_twice():
     assert qa_masks(raw, quality)["clear"][0, 0]
     quality["mask_water"] = True
     assert not qa_masks(raw, quality)["clear"][0, 0]
-    raw.update({f"B{i}": np.full((4, 4), .2) for i in range(2, 8)})
+    raw.update({f"B{i}": np.full((4, 4), 0.2) for i in range(2, 8)})
     output = preprocess_optical(raw, dict(product="TOA"), quality)
-    assert output["values"]["blue"][1, 1] == .2
+    assert output["values"]["blue"][1, 1] == 0.2

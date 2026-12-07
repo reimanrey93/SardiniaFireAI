@@ -9,14 +9,29 @@ from sardinia_fire.landsat.scenes import select_scenes
 
 
 def candidates():
-    return pd.DataFrame([dict(
-        scene_id=f"s{i}", snapshot_id="snapshot", event_id="op", sensor=8, product="L2",
-        acquisition_time=f"2024-07-01T{h:02}:00:00Z", available_at=f"2024-07-01T{h+1:02}:00:00Z",
-        availability_verified=True, cutoff_time="2024-07-01T12:00:00Z",
-        first_detection="2024-07-01T00:00:00Z", window="during",
-        window_start="2024-07-01T00:00:00Z", window_end="2024-07-01T12:00:00.001Z",
-        optical_valid_fraction=.9, thermal_valid_fraction=.8, processing_level="L2SP")
-        for i, h in enumerate([2, 10, 16])])
+    return pd.DataFrame(
+        [
+            dict(
+                scene_id=f"s{i}",
+                snapshot_id="snapshot",
+                event_id="op",
+                sensor=8,
+                product="L2",
+                acquisition_time=f"2024-07-01T{h:02}:00:00Z",
+                available_at=f"2024-07-01T{h + 1:02}:00:00Z",
+                availability_verified=True,
+                cutoff_time="2024-07-01T12:00:00Z",
+                first_detection="2024-07-01T00:00:00Z",
+                window="during",
+                window_start="2024-07-01T00:00:00Z",
+                window_end="2024-07-01T12:00:00.001Z",
+                optical_valid_fraction=0.9,
+                thermal_valid_fraction=0.8,
+                processing_level="L2SP",
+            )
+            for i, h in enumerate([2, 10, 16])
+        ]
+    )
 
 
 def test_future_and_late_scenes_excluded_deterministically():
@@ -49,3 +64,25 @@ def test_bad_publication_time_rejected():
     frame.loc[0, "available_at"] = "2023-01-01T00:00:00Z"
     with pytest.raises(ValueError, match="precedes"):
         select_scenes(frame, DEFAULTS)
+
+
+@pytest.mark.parametrize(
+    "column,value",
+    [
+        ("acquisition_time", None),
+        ("cutoff_time", None),
+        ("available_at", None),
+        ("optical_valid_fraction", 1.1),
+    ],
+)
+def test_invalid_scene_metadata(column, value):
+    frame = candidates()
+    frame.loc[0, column] = value
+    with pytest.raises(ValueError):
+        select_scenes(frame, DEFAULTS)
+
+
+def test_zero_coverage_never_selected():
+    frame = candidates()
+    frame[["optical_valid_fraction", "thermal_valid_fraction"]] = 0.0
+    assert not select_scenes(frame, {**DEFAULTS, "min_valid_fraction": 0}).selected.any()

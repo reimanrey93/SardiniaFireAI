@@ -24,12 +24,12 @@ class Provider(Protocol):
 
 
 class RequestBudget:
-    def __init__(self, retries=3, min_interval_s=1., max_requests=1000, sleeper=time.sleep):
+    def __init__(self, retries=3, min_interval_s=1.0, max_requests=1000, sleeper=time.sleep):
         if retries < 0 or min_interval_s < 0 or max_requests < 1:
             raise ValueError("Invalid provider budget")
         self.retries, self.interval, self.maximum = retries, min_interval_s, max_requests
         self.sleep = sleeper
-        self.count, self.last = 0, 0.
+        self.count, self.last = 0, 0.0
         self.lock = threading.Lock()
 
     def call(self, function):
@@ -37,7 +37,7 @@ class RequestBudget:
             with self.lock:
                 if self.count >= self.maximum:
                     raise PermanentProviderError("Local request quota exhausted; resume later")
-                self.sleep(max(0., self.interval - (time.monotonic() - self.last)))
+                self.sleep(max(0.0, self.interval - (time.monotonic() - self.last)))
                 self.count += 1
                 self.last = time.monotonic()
             try:
@@ -45,7 +45,7 @@ class RequestBudget:
             except TransientProviderError:
                 if attempt == self.retries:
                     raise
-                self.sleep(min(60., 2. ** attempt))
+                self.sleep(min(60.0, 2.0**attempt))
 
 
 class SimulatedProvider:
@@ -58,27 +58,44 @@ class SimulatedProvider:
 
     def search(self, collection, region, start, end, max_scenes):
         import pandas as pd
-        result = [dict(s) for s in self.scenes if s["collection"] == collection
-                  and pd.Timestamp(start) <= pd.Timestamp(s["acquisition_time"])
-                  < pd.Timestamp(end)]
+
+        result = [
+            dict(s, simulated=True)
+            for s in self.scenes
+            if s["collection"] == collection
+            and pd.Timestamp(start) <= pd.Timestamp(s["acquisition_time"]) < pd.Timestamp(end)
+        ]
         if len(result) > max_scenes:
             raise PermanentProviderError("Scene limit exceeded; narrow search")
         return sorted(result, key=lambda s: s["scene_id"])
 
     def quality(self, scene, grid, quality):
         from sardinia_fire.landsat.processing import preprocess
+
         result = preprocess(self._arrays(scene, grid), scene, quality)
-        return {"optical_valid_fraction": float(result["optical_valid"].mean()),
-                "thermal_valid_fraction": float(result["thermal_valid"].mean()),
-                "quality_source": "simulated_pixels"}
+        return {
+            "optical_valid_fraction": float(result["optical_valid"].mean()),
+            "thermal_valid_fraction": float(result["thermal_valid"].mean()),
+            "quality_source": "simulated_pixels",
+        }
 
     def _arrays(self, scene, grid):
         if scene["scene_id"] in self.arrays:
             return {k: v.copy() for k, v in self.arrays[scene["scene_id"]].items()}
         bands = L2_BANDS if scene["product"] == "L2" else TOA_BANDS
-        values = {b: (10000 if scene["product"] == "L2" else .25) for b in bands}
-        values.update(QA_PIXEL=0, QA_RADSAT=0, SR_QA_AEROSOL=2, ST_B10=45000,
-                      ST_QA=100, ST_CDIST=500, ST_EMIS=9700, ST_EMSD=100, B10=305, B11=303)
+        values = {b: (10000 if scene["product"] == "L2" else 0.25) for b in bands}
+        values.update(
+            QA_PIXEL=0,
+            QA_RADSAT=0,
+            SR_QA_AEROSOL=2,
+            ST_B10=45000,
+            ST_QA=100,
+            ST_CDIST=500,
+            ST_EMIS=9700,
+            ST_EMSD=100,
+            B10=305,
+            B11=303,
+        )
         return {b: np.full((grid.height, grid.width), values[b], dtype=np.float32) for b in bands}
 
     def fetch(self, scene, grid):
