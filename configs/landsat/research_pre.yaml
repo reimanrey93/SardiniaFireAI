@@ -1,0 +1,19 @@
+# Causal retrospective research; NOT operational availability.
+mode: pre
+strategy: latest
+availability_policy: acquisition_proxy
+pre_days:
+- 30
+center: first_detection
+limit_events: 1
+provider:
+  kind: gee
+  project: null
+  max_requests: 100
+paths:
+  catalog: ../../outputs/history/2024-07-01_2024-07-31/catalog
+  output: ../../outputs/landsat
+  cache: ../../data/processed/landsat_cache
+patch_size: 64
+horizon: 0
+max_scenes: 20

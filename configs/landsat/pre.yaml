@@ -1,0 +1,13 @@
+mode: pre
+strategy: latest
+availability_policy: verified
+pre_days: [7, 15, 30, 60, 90]
+center: first_detection
+limit_events: 2
+provider:
+  kind: gee
+  project: null
+paths:
+  catalog: ../../outputs/history/2024-07-01_2024-07-31/catalog
+  output: ../../outputs/landsat
+  cache: ../../data/processed/landsat_cache

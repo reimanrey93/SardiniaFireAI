@@ -1,0 +1,15 @@
+mode: early
+strategy: series
+availability_policy: verified
+patch_size: 128
+resolution: 30
+center: snapshot_centroid
+limit_events: 2
+workers: 1
+provider:
+  kind: gee
+  project: null  # Or GEE_PROJECT environment variable; authenticate separately.
+paths:
+  catalog: ../../outputs/history/2024-07-01_2024-07-31/catalog
+  output: ../../outputs/landsat
+  cache: ../../data/processed/landsat_cache

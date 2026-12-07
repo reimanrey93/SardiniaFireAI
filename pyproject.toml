@@ -31,6 +31,7 @@ dev = [
 [project.scripts]
 sardinia-config = "sardinia_fire.utils.check_config:main"
 sardinia-history = "sardinia_fire.historical_cli:main"
+sardinia-landsat = "sardinia_fire.landsat.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

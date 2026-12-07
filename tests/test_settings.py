@@ -132,7 +132,7 @@ def test_foreign_path_rejected(config_file):
 
 def test_legacy_yaml_unchanged():
     paths = [p for p in (ROOT / "configs").rglob("*.yaml")
-             if p.name not in {"project.yaml", "historical.yaml"}]
+             if p.name not in {"project.yaml", "historical.yaml"} and p.parent.name != "landsat"]
     assert len(paths) == 5
     for path in paths:
         expected = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
