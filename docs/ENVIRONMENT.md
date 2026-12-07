@@ -112,5 +112,6 @@ Linux y Turing no se ejecutaron localmente: WSL devuelve
 `REGDB_E_CLASSNOTREG`. No se instaló ni reparó WSL. La matriz GitHub Actions
 preparada posteriormente verificará Windows/Linux sin GPU ni credenciales; no se
 puede declarar verde antes de una ejecución remota. La validación científica con
-datasets reales y CUDA queda pendiente. Véase [TURING_SETUP.md](TURING_SETUP.md)
-cuando se incorpore la configuración CI de esta etapa.
+datasets reales y CUDA queda pendiente. Véanse [TURING_SETUP.md](TURING_SETUP.md)
+y el [informe final de etapa 2](STAGE2_REPORT.md) para instalación CI y resultados
+integrados de configuración/credenciales.

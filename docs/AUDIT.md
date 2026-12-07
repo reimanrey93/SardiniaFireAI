@@ -1,6 +1,9 @@
 # Auditoría del repositorio — etapa 1
 
 Fecha: 2026-12-06 (America/Buenos_Aires). Base inspeccionada: `8b504b1`.
+Este informe conserva el estado inicial. La resolución posterior de los errores
+de entorno se documenta en [ENVIRONMENT.md](ENVIRONMENT.md); no reemplaza los
+hallazgos científicos ni convierte las capacidades planificadas en implementadas.
 Estado inicial de Git: limpio. Alcance: inspección, pruebas disponibles y planificación;
 sin descargas de datasets, entrenamiento, cambios funcionales ni push.
 

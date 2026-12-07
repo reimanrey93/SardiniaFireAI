@@ -12,6 +12,10 @@ Stage 2 adds an isolated development environment and validated central configura
 See [environment diagnosis](docs/ENVIRONMENT.md) and
 [configuration and credentials](docs/CONFIGURATION.md). Multimodal integration remains planned.
 The original audit's 23 collection errors are resolved in the isolated Windows environment.
+CPU CI is configured for Windows/Linux; its remote execution is pending (no push).
+See [Turing setup](docs/TURING_SETUP.md) for Conda, storage and server-specific CUDA checks.
+The [stage-2 delivery report](docs/STAGE2_REPORT.md) lists changed files, decisions,
+validation evidence, commits and remaining limitations.
 
 ## Scope and current implementation
 
@@ -55,7 +59,7 @@ Satellite detections are point observations, not automatically confirmed indepen
 
 ## Requirements and installation
 
-Development environment: Python **3.11** (minimum declared requirement `>=3.11`). Run commands from the repository root.
+Validated local environment: Python **3.12.10** (minimum declared requirement `>=3.11`, with a separate CI compatibility job). Run commands from the repository root.
 
 **Windows PowerShell**
 
@@ -73,7 +77,7 @@ git clone https://github.com/reimanrey93/SardiniaFireAI.git
 cd SardiniaFireAI
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -c constraints/cpu-python312.txt torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install --no-deps -c constraints/cpu-python312.txt torch --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -c constraints/cpu-python312.txt -e ".[geospatial,remote-sensing,ml,dl,dev,visualization]"
 ```
 

@@ -1,6 +1,10 @@
 # Roadmap técnico SardiniaFireAI 2.0
 
-Plan elaborado el 2026-12-06 sobre `8b504b1`. Solo la etapa 1 se ha realizado.
+Plan elaborado el 2026-12-06 sobre `8b504b1`. Etapa 1 completada. Etapa 2
+implementada y validada localmente en Windows; CI Linux/Python 3.11, Conda y CUDA
+pendientes de ejecución en sus entornos. No se declara validación multiplataforma
+completa. Véanse [entorno](ENVIRONMENT.md), [configuración](CONFIGURATION.md) y
+[preparación Turing](TURING_SETUP.md). No se inició la etapa 3.
 Las rutas nuevas siguientes son propuestas, no capacidades existentes.
 Consultar [AUDIT.md](AUDIT.md) para evidencia, riesgos y estado de pruebas.
 
@@ -132,5 +136,6 @@ Por etapa registrar: archivos creados/modificados, decisiones, comandos y result
 de pruebas, limitaciones, hash del commit y estado de Git. Usar datos sintéticos
 pequeños para CI; las pruebas de proveedor real y GPU deben identificarse por separado.
 No descargar datasets completos ni entrenar extensivamente en el equipo local.
-La próxima acción técnica es resolver el entorno y centralizar configuración (2),
-antes de ampliar el procesamiento histórico (3).
+Antes de cerrar la validación multiplataforma de la etapa 2 deben ejecutarse la
+matriz CI y las comprobaciones de Turing en sus entornos. La siguiente ampliación
+funcional autorizable es la etapa 3; no forma parte de esta entrega.

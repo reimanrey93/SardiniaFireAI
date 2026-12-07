@@ -1,0 +1,8 @@
+# Conda provisions only Python/pip. Install project extras with pip afterwards.
+# PyTorch/CUDA is intentionally not selected here.
+name: sardinia-fire
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip=25.0.1
