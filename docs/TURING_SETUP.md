@@ -160,7 +160,7 @@ Instalar en el entorno del proyecto, sin modificar el Python global:
 python -m pip install -e '.[landsat,geospatial,remote-sensing,ml,visualization,dev]'
 export GEE_PROJECT='ID_DEL_PROYECTO_HABILITADO'
 sardinia-landsat all --config configs/landsat/research_pre.yaml --dry-run
-sardinia-landsat all --config configs/landsat/research_pre.yaml --resume
+sardinia-landsat inventory --config configs/landsat/research_pre.yaml --resume
 ```
 
 Antes de la segunda ejecucion, configurar catalogo real y credenciales GEE segun
@@ -170,3 +170,59 @@ un worker y limites del YAML de investigacion. Ese YAML usa proxy temporal y no
 acredita evaluacion operacional. GPU no necesaria. Linux/Turing no ejecutados
 localmente; tampoco GCS. Para batch instalar `google-cloud-storage` y configurar
 bucket, permisos y cuota. Reanudar cuando la tarea remota termine.
+
+### Piloto real por etapas (preparado el 2026-12-10, no ejecutado en Turing)
+
+Seguir [el procedimiento acotado](STAGE4_REAL_RUNBOOK.md): inspeccionar inventario,
+selección y auditoría antes de descargar. No ejecutar `all --resume` como primera
+prueba real. Para compartir el máximo de 100 intentos entre inventario y descarga,
+usar el mismo proveedor en una sesión Python como se documenta allí. Varias
+invocaciones CLI crean contadores independientes.
+
+Transferir el código del commit elegido, YAML y catálogo real con manifiestos y
+procedencia por el mecanismo de acceso ya autorizado al servidor. No se presupone
+SSH ni se han transferido archivos en esta sesión. Excluir `.venv` de Windows y
+credenciales: configurar autenticación autorizada directamente en Linux, fuera
+del repositorio y antes del job. No activar facturación ni usar exportaciones GCS.
+
+Instalar el extra `landsat` además del entorno descrito arriba y comprobar
+`python -m pip check`. El piloto no requiere GPU. En una copia del YAML definir
+rutas absolutas Linux para `paths.catalog`, `paths.output` y `paths.cache`,
+manteniendo los límites del piloto. Las variables SARDINIA_* no sustituyen
+automáticamente las rutas de este YAML. Registrar versiones, commit y SHA-256 de
+cada archivo transferido, por ejemplo:
+
+```bash
+export PILOT_CONFIG='/ruta/autorizada/pilot.yaml'
+export PILOT_CATALOG='/ruta/autorizada/catalog'
+export PILOT_LOGS='/ruta/autorizada/logs-piloto'
+mkdir -p "$PILOT_LOGS"
+find "$PILOT_CATALOG" -type f -exec sha256sum {} +
+python -m sardinia_fire.landsat.cli inventory --config "$PILOT_CONFIG" --dry-run
+```
+
+Comparar los hashes con el origen antes de procesar. Después de completar e
+inspeccionar inventario/selección/auditoría/descarga, una etapa **local** puede
+ejecutarse con nohup, conservando un log nuevo y código de salida:
+
+```bash
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+export PILOT_STAGE=preprocess
+nohup bash -c 'python -u -m sardinia_fire.landsat.cli "$PILOT_STAGE" --config "$PILOT_CONFIG" --resume; result=$?; printf "exit_code=%s\n" "$result"; exit "$result"' > "$PILOT_LOGS/$PILOT_STAGE-$stamp.log" 2>&1 < /dev/null &
+pilot_pid=$!
+printf '%s\n' "$pilot_pid" > "$PILOT_LOGS/$PILOT_STAGE-$stamp.pid"
+tail -f "$PILOT_LOGS/$PILOT_STAGE-$stamp.log"
+```
+
+Salir de `tail` no detiene el job. Comprobar el código de salida en el log y los
+artefactos antes de repetir el bloque con `PILOT_STAGE=features`, luego `visualize`
+y finalmente `validate`. No lanzar esas etapas simultáneamente. El manifiesto
+de una etapa publicada permite verificar hashes y `validate` abre los GeoTIFF;
+la validación científica de píxeles sigue siendo una revisión separada.
+
+Usar `df -h /ruta/autorizada` y `du -sh /ruta/autorizada/salidas /ruta/autorizada/cache`
+antes/después. Registrar bytes, tiempo y contador remoto además de los logs.
+Mantener la caché para reanudar. Si cambian entradas, configuración, código o
+rutas tras transferir, no forzar la reutilización de manifiestos incompatibles:
+crear otra ejecución y preservar los resultados previos. No borrar caché ni
+ampliar el procesamiento automáticamente por alcanzar un límite de espacio/cuota.
