@@ -39,10 +39,10 @@ class Image:
         return self.op(other, np.logical_and)
 
     def bitwiseAnd(self, other):
-        return self.op(other, lambda a, b: a.astype(int) & b)
+        return self.op(other, np.bitwise_and)
 
     def rightShift(self, other):
-        return self.op(other, lambda a, b: a.astype(int) >> b)
+        return self.op(other, np.right_shift)
 
     def multiply(self, other):
         return self.op(other, np.multiply)
@@ -65,7 +65,10 @@ class Image:
         return Image(dict(zip(names, self.bands.values(), strict=True)))
 
     def toFloat(self):
-        return self
+        return Image({n: v.astype(np.float32) for n, v in self.bands.items()})
+
+    def toInt32(self):
+        return Image({n: v.astype(np.int32) for n, v in self.bands.items()})
 
     def unmask(self, value, sameFootprint=False):
         return Image({n: np.where(np.isfinite(v), v, value) for n, v in self.bands.items()})
@@ -102,6 +105,10 @@ def test_native_masks_match_local_and_exclude_interpolation_contaminants(product
     assert output[swir][2, 0] == -9999
     assert output["evidence_" + swir][2, 0] == 60000
     np.testing.assert_array_equal(output["QA_PIXEL"], raw["QA_PIXEL"])
+    # Inventory reapplies QA to the float export image. The remote service rejects
+    # bitwise operations on floats; the double must not silently cast operands.
+    target_masks = provider._valid_masks(Image(output), scene, quality)
+    assert not next(iter(target_masks[swir].bands.values()))[2, 0]
     converted = {n: np.where(a == -9999, np.nan, a) for n, a in output.items()}
     processed = preprocess(converted, scene, quality)
     assert np.isnan(processed["values"]["swir1"][2, 0])

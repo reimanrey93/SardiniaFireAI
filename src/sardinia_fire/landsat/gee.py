@@ -111,14 +111,17 @@ class GEEProvider:
 
     def _valid_masks(self, image, scene, quality):
         """Per-band native QA, with the same thresholds as local preprocessing."""
-        qa, sat = image.select("QA_PIXEL"), image.select("QA_RADSAT")
+        # Direct-export images are float32, including nearest-neighbour QA.
+        # EE bit operations require integer operands even for integral values.
+        qa = image.select("QA_PIXEL").toInt32()
+        sat = image.select("QA_RADSAT").toInt32()
         clear = qa.gte(0).And(sat.gte(0))
         clear = clear.And(qa.bitwiseAnd(63 | (128 if quality["mask_water"] else 0)).eq(0))
         clear = clear.And(sat.bitwiseAnd(1 << 11).eq(0))
         optical = clear
         l2 = scene["product"] == "L2"
         if l2:
-            aerosol = image.select("SR_QA_AEROSOL")
+            aerosol = image.select("SR_QA_AEROSOL").toInt32()
             optical = (
                 optical.And(aerosol.gte(0))
                 .And(aerosol.bitwiseAnd(1).eq(0))
