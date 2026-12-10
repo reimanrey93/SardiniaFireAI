@@ -56,3 +56,24 @@ def test_dry_run_has_no_writes(tmp_path):
     cfg = setup_config(tmp_path)
     execute("all", cfg, dry_run=True)
     assert not (tmp_path / "run").exists()
+
+
+def test_mixed_product_metadata_survives_parquet(tmp_path):
+    """Real FIRMS mixes MODIS numeric confidence with VIIRS letter categories."""
+    cfg = setup_config(tmp_path)
+    raw = tmp_path / "raw"
+    modis_path = raw / "MODIS_SP_2024-07-01.csv"
+    modis = pd.read_csv(modis_path).assign(version=6.1)
+    modis.to_csv(modis_path, index=False)
+    viirs = modis.assign(satellite="N", confidence="n", version="2.0NRT")
+    viirs.to_csv(raw / "VIIRS_SNPP_SP_20240701_5d.csv", index=False)
+    cfg["sources"].append("VIIRS_SNPP_SP")
+    execute("consolidate-firms", cfg)
+    result = read_table(tmp_path / "run/consolidate-firms/detections.parquet")
+    assert len(result) == 6
+    assert set(result.confidence) == {"80", "n"}
+    assert set(result.version) == {"6.1", "2.0NRT"}
+    assert result.confidence.equals(result.confidence_raw)
+    assert result.detection_id.is_unique
+    assert result.source_sha256.str.fullmatch("[a-f0-9]{64}").all()
+    execute("consolidate-firms", cfg, resume=True)

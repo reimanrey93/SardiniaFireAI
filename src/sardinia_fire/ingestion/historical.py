@@ -23,6 +23,12 @@ from sardinia_fire.preprocessing.territory import classify_territorial_detection
 def normalize_archive(raw, source):
     """Canonical numeric hashing across CSV partitions with different inferred dtypes."""
     raw = raw.copy()
+    # MODIS confidence/version are numeric; VIIRS also uses text categories.
+    # Keep their source values as text so mixed-product GeoParquet is serializable.
+    # The original CSV and its checksum remain the authoritative raw evidence.
+    for field in ("confidence", "version"):
+        if field in raw:
+            raw[field] = raw[field].astype("string")
     for field in ("latitude", "longitude", "frp", "bright_ti4", "bright_t31", "scan", "track"):
         if field in raw:
             raw[field] = pd.to_numeric(raw[field], errors="raise").astype(float)
