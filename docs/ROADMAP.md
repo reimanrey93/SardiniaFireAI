@@ -7,6 +7,12 @@ completa. Véanse [entorno](ENVIRONMENT.md), [configuración](CONFIGURATION.md) 
 [preparación Turing](TURING_SETUP.md). Etapa 3 implementada con validación
 sintética local; ver [STAGE3_REPORT.md](STAGE3_REPORT.md). Etapa 4 implementada y verificada localmente; validacion real GEE pendiente.
 Ver [STAGE4_REPORT.md](STAGE4_REPORT.md). Etapa 5 no iniciada.
+
+Actualización 2026-12-10: conexión real GEE aprobada (resultado 1), con advertencia
+de cuota no comercial excedida/modo restringido. Catálogo real ausente en el ámbito
+local inspeccionado; sin consultas ni descargas Landsat. La aceptación de etapa 4
+con imágenes reales permanece pendiente. Ver [informe](STAGE4_REAL_VALIDATION_REPORT.md)
+y [procedimiento reproducible](STAGE4_REAL_RUNBOOK.md). No se inició etapa 5.
 Las propuestas posteriores siguen pendientes; los módulos de etapa 3 ya existen.
 Consultar [AUDIT.md](AUDIT.md) para evidencia, riesgos y estado de pruebas.
 

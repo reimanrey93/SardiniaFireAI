@@ -9,6 +9,12 @@ is pending; local tests use simulated observations. No training or stage 5 start
 See [Landsat usage and bounded real smoke test](docs/LANDSAT.md) and
 [stage 4 report](docs/STAGE4_REPORT.md).
 
+2026-12-10 follow-up: the real Earth Engine connection returned `1`, with a
+noncommercial compute-quota/restricted-mode warning. Real Landsat processing
+remains blocked by the missing real snapshot catalog; no satellite scenes were
+queried or downloaded. See the [real-validation status](docs/STAGE4_REAL_VALIDATION_REPORT.md)
+and [bounded Windows/Turing procedure](docs/STAGE4_REAL_RUNBOOK.md).
+
 ```powershell
 .\.venv\Scripts\python.exe -m sardinia_fire.landsat.cli all --config configs/landsat/early.yaml --dry-run
 .\.venv\Scripts\python.exe -m sardinia_fire.landsat.cli all --config configs/landsat/research_pre.yaml --availability-policy acquisition_proxy --dry-run
