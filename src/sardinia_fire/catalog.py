@@ -4,6 +4,7 @@ import hashlib
 import json
 import shutil
 import tempfile
+import time
 from pathlib import Path
 from typing import Protocol
 
@@ -87,6 +88,17 @@ def read_table(path):
     return gpd.read_parquet(path) if b"geo" in metadata else pd.read_parquet(path)
 
 
+def _rename_stage(source, destination):
+    """Allow a short Windows sharing lock to clear without weakening atomicity."""
+    for attempt in range(5):
+        try:
+            return source.rename(destination)
+        except PermissionError as error:
+            if getattr(error, "winerror", None) != 32 or attempt == 4:
+                raise
+            time.sleep(0.1 * 2**attempt)
+
+
 def run_stage(root, name, signature, producer, resume=False, overwrite=False):
     """Publish a whole stage directory; validate cached contents before reusing."""
     root = Path(root)
@@ -116,15 +128,15 @@ def run_stage(root, name, signature, producer, resume=False, overwrite=False):
             backup = root / f".{name}-backup"
             if backup.exists():
                 raise FileExistsError(f"Recover previous backup first: {backup}")
-            destination.rename(backup)
+            _rename_stage(destination, backup)
             try:
-                staging.rename(destination)
+                _rename_stage(staging, destination)
             except BaseException:
-                backup.rename(destination)
+                _rename_stage(backup, destination)
                 raise
             shutil.rmtree(backup)
         else:
-            staging.rename(destination)
+            _rename_stage(staging, destination)
     finally:
         if staging.exists():
             shutil.rmtree(staging)
