@@ -195,14 +195,22 @@ def validate_outputs(root):
     from sardinia_fire.catalog import file_hash
 
     verified = []
-    for manifest_path in Path(root).glob("*/manifest.json"):
+    # Opening explicit paths propagates access errors; glob can silently omit
+    # unreadable directories and used to accept incomplete runs.
+    required = ("inventory", "select", "audit", "download", "preprocess", "features", "visualize")
+    for stage in required:
+        manifest_path = Path(root) / stage / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not manifest.get("files"):
+            raise ValueError(f"Empty Landsat stage manifest: {stage}")
         for name, digest in manifest["files"].items():
             path = manifest_path.parent / name
             if file_hash(path) != digest:
                 raise ValueError(f"Checksum mismatch: {path.name}")
             if path.suffix == ".tif":
                 validate_raster(path)
+            elif path.suffix == ".parquet":
+                pd.read_parquet(path)  # Decode the table, not just its footer.
             verified.append(str(path))
     if not verified:
         raise ValueError("No completed Landsat artifacts to validate")

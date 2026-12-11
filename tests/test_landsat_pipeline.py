@@ -13,6 +13,7 @@ from sardinia_fire.landsat.cli import COMMANDS, execute, run_root
 from sardinia_fire.landsat.config import COLLECTIONS, DEFAULTS
 from sardinia_fire.landsat.pipeline import targets
 from sardinia_fire.landsat.provider import SimulatedProvider, TransientProviderError
+from sardinia_fire.landsat.reporting import validate_outputs
 from sardinia_fire.landsat.spatial import read_raster
 
 
@@ -153,6 +154,28 @@ def test_cli_explicit_proxy(capsys):
 
     main(["all", "--availability-policy", "acquisition_proxy", "--dry-run"])
     assert json.loads(capsys.readouterr().out)["availability_policy"] == "acquisition_proxy"
+
+
+def test_landsat_validation_rejects_partial_run(tmp_path):
+    config, scenes = fixture(tmp_path)
+    execute("inventory", config, SimulatedProvider(scenes))
+    with pytest.raises(FileNotFoundError):
+        validate_outputs(run_root(config))
+
+
+def test_landsat_validation_propagates_unreadable_stage(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    original = Path.read_text
+
+    def inaccessible(path, *args, **kwargs):
+        if path == tmp_path / "inventory" / "manifest.json":
+            raise PermissionError("unreadable inventory")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", inaccessible)
+    with pytest.raises(PermissionError, match="unreadable inventory"):
+        validate_outputs(tmp_path)
 
 
 def test_independent_modalities_update_saved_coverage(tmp_path):
