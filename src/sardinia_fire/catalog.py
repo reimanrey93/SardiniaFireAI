@@ -89,12 +89,16 @@ def read_table(path):
 
 
 def _rename_stage(source, destination):
-    """Allow a short Windows sharing lock to clear without weakening atomicity."""
+    """Allow bounded Windows directory locks to clear without weakening atomicity.
+
+    A handle on the directory itself produces error 32; an open descendant can
+    instead produce error 5. Persistent ACL denial still fails after five tries.
+    """
     for attempt in range(5):
         try:
             return source.rename(destination)
         except PermissionError as error:
-            if getattr(error, "winerror", None) != 32 or attempt == 4:
+            if getattr(error, "winerror", None) not in {5, 32} or attempt == 4:
                 raise
             time.sleep(0.1 * 2**attempt)
 

@@ -35,7 +35,9 @@ def test_failed_stage_not_published(tmp_path):
     assert not (tmp_path / "test").exists()
 
 
-@pytest.mark.parametrize("winerror,failures,expected_calls", [(32, 1, 2), (32, 9, 5), (5, 1, 1)])
+@pytest.mark.parametrize("winerror,failures,expected_calls", [
+    (32, 1, 2), (32, 9, 5), (5, 1, 2), (5, 9, 5), (None, 1, 1),
+])
 def test_atomic_publish_retries_only_bounded_windows_sharing_locks(
     tmp_path, monkeypatch, winerror, failures, expected_calls
 ):
@@ -55,7 +57,7 @@ def test_atomic_publish_retries_only_bounded_windows_sharing_locks(
     def produce(path):
         (path / "result.txt").write_text("complete")
 
-    if winerror == 32 and failures == 1:
+    if winerror in {5, 32} and failures == 1:
         result = run_stage(tmp_path, "stage", "signature", produce)
         assert (result / "result.txt").read_text() == "complete"
         assert (result / "manifest.json").exists()
@@ -86,7 +88,8 @@ def test_cleanup_failure_preserves_original_exception_and_staging(tmp_path, monk
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Native Windows sharing semantics")
 @pytest.mark.parametrize("release", [True, False])
-def test_windows_directory_handle_blocks_publication(tmp_path, monkeypatch, release):
+@pytest.mark.parametrize("lock_child", [True, False])
+def test_windows_directory_handle_blocks_publication(tmp_path, monkeypatch, release, lock_child):
     import ctypes
     from ctypes import wintypes
 
@@ -102,8 +105,10 @@ def test_windows_directory_handle_blocks_publication(tmp_path, monkeypatch, rele
 
     def produce(path):
         (path / "result.txt").write_text("complete")
+        locked_path = path / "child" if lock_child else path
+        locked_path.mkdir(exist_ok=True)
         # FILE_SHARE_READ | FILE_SHARE_WRITE, deliberately no FILE_SHARE_DELETE.
-        handle = kernel.CreateFileW(str(path), 0x80000000, 3, None, 3, 0x02000000, None)
+        handle = kernel.CreateFileW(str(locked_path), 0x80000000, 3, None, 3, 0x02000000, None)
         if handle == ctypes.c_void_p(-1).value:
             raise ctypes.WinError(ctypes.get_last_error())
         handles.append(handle)
@@ -122,7 +127,7 @@ def test_windows_directory_handle_blocks_publication(tmp_path, monkeypatch, rele
         else:
             with pytest.raises(PermissionError) as caught:
                 run_stage(tmp_path, "stage", "signature", produce)
-            assert caught.value.winerror == 32
+            assert caught.value.winerror == (5 if lock_child else 32)
             assert len(waits) == 4
             assert "cleanup failed" in caught.value.__notes__[0]
             assert not (tmp_path / "stage").exists()
