@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import pytest
@@ -63,3 +64,68 @@ def test_atomic_publish_retries_only_bounded_windows_sharing_locks(
             run_stage(tmp_path, "stage", "signature", produce)
         assert not (tmp_path / "stage").exists()
     assert len(calls) == expected_calls
+
+
+def test_cleanup_failure_preserves_original_exception_and_staging(tmp_path, monkeypatch):
+    def fail(path):
+        (path / "partial").write_text("evidence")
+        raise ValueError("original producer failure")
+
+    def locked(path):
+        error = PermissionError("locked cleanup")
+        error.winerror = 32
+        raise error
+
+    monkeypatch.setattr("sardinia_fire.catalog.shutil.rmtree", locked)
+    with pytest.raises(ValueError, match="original producer failure") as caught:
+        run_stage(tmp_path, "stage", "signature", fail)
+    assert "winerror=32" in caught.value.__notes__[0]
+    assert not (tmp_path / "stage").exists()
+    assert len(list(tmp_path.glob(".stage-*/partial"))) == 1
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Native Windows sharing semantics")
+@pytest.mark.parametrize("release", [True, False])
+def test_windows_directory_handle_blocks_publication(tmp_path, monkeypatch, release):
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.argtypes = [
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+        wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE,
+    ]
+    kernel.CreateFileW.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.CloseHandle.restype = wintypes.BOOL
+    handles, waits = [], []
+
+    def produce(path):
+        (path / "result.txt").write_text("complete")
+        # FILE_SHARE_READ | FILE_SHARE_WRITE, deliberately no FILE_SHARE_DELETE.
+        handle = kernel.CreateFileW(str(path), 0x80000000, 3, None, 3, 0x02000000, None)
+        if handle == ctypes.c_void_p(-1).value:
+            raise ctypes.WinError(ctypes.get_last_error())
+        handles.append(handle)
+
+    def wait(seconds):
+        waits.append(seconds)
+        if release and handles:
+            assert kernel.CloseHandle(handles.pop())
+
+    monkeypatch.setattr("sardinia_fire.catalog.time.sleep", wait)
+    try:
+        if release:
+            result = run_stage(tmp_path, "stage", "signature", produce)
+            assert (result / "result.txt").read_text() == "complete"
+            assert len(waits) == 1
+        else:
+            with pytest.raises(PermissionError) as caught:
+                run_stage(tmp_path, "stage", "signature", produce)
+            assert caught.value.winerror == 32
+            assert len(waits) == 4
+            assert "cleanup failed" in caught.value.__notes__[0]
+            assert not (tmp_path / "stage").exists()
+    finally:
+        for handle in handles:
+            assert kernel.CloseHandle(handle)

@@ -118,6 +118,7 @@ def run_stage(root, name, signature, producer, resume=False, overwrite=False):
         return destination
     root.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{name}-", dir=root))
+    failure = None
     try:
         producer(staging)
         manifest = dict(signature=signature, files={
@@ -137,9 +138,23 @@ def run_stage(root, name, signature, producer, resume=False, overwrite=False):
             shutil.rmtree(backup)
         else:
             _rename_stage(staging, destination)
+    except BaseException as error:
+        failure = error
+        raise
     finally:
-        if staging.exists():
-            shutil.rmtree(staging)
+        try:
+            if staging.exists():
+                shutil.rmtree(staging)
+        except OSError as cleanup_error:
+            if failure is None:
+                raise
+            # A Windows handle can also prevent cleanup. Preserve the original
+            # failure and the staging location instead of hiding its cause.
+            failure.add_note(
+                f"Stage cleanup failed ({type(cleanup_error).__name__}, "
+                f"winerror={getattr(cleanup_error, 'winerror', None)}); "
+                f"inspect retained staging directory: {staging}"
+            )
     return destination
 
 
