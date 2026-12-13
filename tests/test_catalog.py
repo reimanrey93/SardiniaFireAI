@@ -134,3 +134,45 @@ def test_windows_directory_handle_blocks_publication(tmp_path, monkeypatch, rele
     finally:
         for handle in handles:
             assert kernel.CloseHandle(handle)
+
+
+@pytest.mark.parametrize("winerror", [5, 32])
+@pytest.mark.parametrize("persistent", [False, True])
+def test_overwrite_windows_lock_preserves_published_result(
+    tmp_path, monkeypatch, winerror, persistent
+):
+    import json
+
+    def produce(path, content):
+        (path / "result.txt").write_text(content)
+
+    destination = run_stage(tmp_path, "stage", "old", lambda p: produce(p, "original"))
+    original_rename = Path.rename
+    attempts = []
+
+    def locked(source, target):
+        # Lock only publication of the replacement, allowing backup restoration.
+        if source.name.startswith(".stage-") and source.name != ".stage-backup":
+            attempts.append(source)
+            if persistent or len(attempts) == 1:
+                error = PermissionError("replacement publication locked")
+                error.winerror = winerror
+                raise error
+        return original_rename(source, target)
+
+    monkeypatch.setattr(Path, "rename", locked)
+    monkeypatch.setattr("sardinia_fire.catalog.time.sleep", lambda _: None)
+    if persistent:
+        with pytest.raises(PermissionError, match="replacement publication locked"):
+            run_stage(tmp_path, "stage", "new", lambda p: produce(p, "replacement"), overwrite=True)
+        assert len(attempts) == 5
+        assert (destination / "result.txt").read_text() == "original"
+        assert json.loads((destination / "manifest.json").read_text())["signature"] == "old"
+        resumed = run_stage(tmp_path, "stage", "old", lambda _: pytest.fail(), resume=True)
+        assert resumed == destination
+    else:
+        run_stage(tmp_path, "stage", "new", lambda p: produce(p, "replacement"), overwrite=True)
+        assert len(attempts) == 2
+        assert (destination / "result.txt").read_text() == "replacement"
+        assert json.loads((destination / "manifest.json").read_text())["signature"] == "new"
+    assert not list(tmp_path.glob(".stage-*"))
