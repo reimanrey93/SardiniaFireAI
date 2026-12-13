@@ -95,6 +95,14 @@ def validate_real(root, output):
         raise ValueError("Real validation rejects simulated or unverified provenance")
     downloads = pd.read_parquet(root / "download/downloads.parquet")
     config = json.loads((root / "preprocess/run.json").read_text())["config"]
+    selection = pd.read_parquet(root / "select/selection.parquet")
+    snapshots = pd.read_parquet(Path(config["paths"]["catalog"]) / "snapshots.parquet")
+    key_columns = ["snapshot_id", "window", "scene_id", "grid_id"]
+    assert not assets.duplicated(key_columns).any()
+    selected = selection.loc[selection.selected]
+    assert set(map(tuple, assets[key_columns].values)) <= set(
+        map(tuple, selected[key_columns].values)
+    )
     cache = downloads.set_index(["scene_id", "grid_id"]).cache_path.to_dict()
     output.mkdir(parents=True, exist_ok=False)
     records = []
@@ -103,6 +111,18 @@ def validate_real(root, output):
         metadata = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
         if metadata.get("simulated") is not False:
             raise ValueError("Missing real provenance on asset")
+        selected_row = selected.loc[
+            (selected[key_columns] == pd.Series({k: row[k] for k in key_columns})).all(axis=1)
+        ]
+        assert len(selected_row) == 1
+        for key in (*key_columns, "event_id"):
+            assert metadata[key] == row[key] == selected_row.iloc[0][key]
+        snapshot = snapshots.loc[snapshots.snapshot_id.eq(row["snapshot_id"])]
+        assert len(snapshot) == 1
+        assert snapshot.iloc[0].operational_event_id == row["event_id"]
+        assert pd.Timestamp(snapshot.iloc[0].cutoff_utc) == pd.Timestamp(metadata["cutoff_time"])
+        assert pd.Timestamp(metadata["acquisition_time"]) == pd.Timestamp(row["acquisition_time"])
+        assert metadata["scene_id"] in set(scenes.scene_id)
         assert pd.Timestamp(metadata["acquisition_time"]) <= pd.Timestamp(metadata["cutoff_time"])
         optical = read_bands(folder / "optical.tif")
         thermal = read_bands(folder / ("lst.tif" if row["product"] == "L2" else "bt.tif"))
@@ -308,7 +328,6 @@ def validate_real(root, output):
                 thermal_valid_fraction=float(thermal_valid.mean()),
             )
         )
-    selection = pd.read_parquet(root / "select/selection.parquet")
     fig, ax = plt.subplots(figsize=(11, 5))
     labels = []
     for i, ((sensor, product), group) in enumerate(selection.groupby(["sensor", "product"])):
