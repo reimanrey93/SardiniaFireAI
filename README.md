@@ -4,16 +4,15 @@
 
 Causal per-modality selection, GEE adapter, aligned patches, SR/LST/TOA brightness
 temperatures, QA, spectral indices, thermal/SWIR descriptions, availability audits,
-GeoTIFF/Parquet exports and resumable CLI are implemented. Remote GEE validation
-is pending; local tests use simulated observations. No training or stage 5 started.
-See [Landsat usage and bounded real smoke test](docs/LANDSAT.md) and
-[stage 4 report](docs/STAGE4_REPORT.md).
-
-2026-12-10 follow-up: the real Earth Engine connection returned `1`, with a
-noncommercial compute-quota/restricted-mode warning. Real Landsat processing
-remains blocked by the missing real snapshot catalog; no satellite scenes were
-queried or downloaded. See the [real-validation status](docs/STAGE4_REAL_VALIDATION_REPORT.md)
-and [bounded Windows/Turing procedure](docs/STAGE4_REAL_RUNBOOK.md).
+GeoTIFF/Parquet exports and resumable CLI are implemented. On 2026-12-12,
+five real events passed independent local audits (21 assets). The fifth event
+completed inventory through validation within the existing request budget.
+The stage 4 technical validation is complete in the local Windows environment.
+**Scientific acceptance and execution on Turing remain pending.**
+No training or stage 5 started.
+See [Landsat usage](docs/LANDSAT.md), [implementation report](docs/STAGE4_REPORT.md),
+[real evidence and recovery status](docs/STAGE4_REAL_VALIDATION_REPORT.md), and
+[bounded Windows/Turing procedure](docs/STAGE4_REAL_RUNBOOK.md).
 
 ```powershell
 .\.venv\Scripts\python.exe -m sardinia_fire.landsat.cli all --config configs/landsat/early.yaml --dry-run

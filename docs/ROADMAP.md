@@ -5,14 +5,16 @@ implementada y validada localmente en Windows; CI Linux/Python 3.11, Conda y CUD
 pendientes de ejecución en sus entornos. No se declara validación multiplataforma
 completa. Véanse [entorno](ENVIRONMENT.md), [configuración](CONFIGURATION.md) y
 [preparación Turing](TURING_SETUP.md). Etapa 3 implementada con validación
-sintética local; ver [STAGE3_REPORT.md](STAGE3_REPORT.md). Etapa 4 implementada y verificada localmente; validacion real GEE pendiente.
-Ver [STAGE4_REPORT.md](STAGE4_REPORT.md). Etapa 5 no iniciada.
+sintética local; ver [STAGE3_REPORT.md](STAGE3_REPORT.md). Etapa 4: validación técnica
+completada en Windows con cinco eventos reales y 21 productos auditados.
+La aceptación científica y la ejecución en Turing/Linux siguen pendientes.
+Ver [implementación](STAGE4_REPORT.md), [validación real y cierre técnico](STAGE4_REAL_VALIDATION_REPORT.md)
+y [procedimiento Turing](STAGE4_TURING_RUNBOOK.md). Etapa 5 no iniciada.
 
-Actualización 2026-12-10: conexión real GEE aprobada (resultado 1), con advertencia
-de cuota no comercial excedida/modo restringido. Catálogo real ausente en el ámbito
-local inspeccionado; sin consultas ni descargas Landsat. La aceptación de etapa 4
-con imágenes reales permanece pendiente. Ver [informe](STAGE4_REAL_VALIDATION_REPORT.md)
-y [procedimiento reproducible](STAGE4_REAL_RUNBOOK.md). No se inició etapa 5.
+Actualización 2026-12-12: catálogo y artefactos reales accesibles; los bloqueos
+anteriores por ausencia de catálogo y acceso en Windows fueron superados.
+Se mantiene `acquisition_proxy`: no acredita disponibilidad histórica operacional.
+La advertencia de cuota no comercial/modo restringido de GEE sigue vigente.
 Las propuestas posteriores siguen pendientes; los módulos de etapa 3 ya existen.
 Consultar [AUDIT.md](AUDIT.md) para evidencia, riesgos y estado de pruebas.
 
@@ -145,5 +147,5 @@ de pruebas, limitaciones, hash del commit y estado de Git. Usar datos sintético
 pequeños para CI; las pruebas de proveedor real y GPU deben identificarse por separado.
 No descargar datasets completos ni entrenar extensivamente en el equipo local.
 Antes de cerrar la validación multiplataforma de la etapa 2 deben ejecutarse la
-matriz CI y las comprobaciones de Turing en sus entornos. La siguiente ampliación
-funcional autorizable es la etapa 3; no forma parte de esta entrega.
+matriz CI y las comprobaciones de Turing en sus entornos. Este cierre se limita
+a la etapa 4. La etapa 5 no está iniciada ni forma parte de esta entrega.
